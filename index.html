@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Olga, galaxia de palabras</title>
+<meta name="description" content="Galaxia romántica en 3D hecha de palabras en ruso, español e inglés que giran alrededor de un corazón de puntos y un anillo de texto con el nombre Olga.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Olga">
+<meta name="theme-color" content="#05030c">
+<meta name="format-detection" content="telephone=no">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marck+Script&display=swap" rel="stylesheet">
+<style>
+:root{--c1:#ff4fa3;--c2:#ffc9e4;--c3:#cfa8ff;--night:#05030c;--text:#fff4fa;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;height:100%;width:100%;position:fixed;top:0;left:0;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:radial-gradient(ellipse at 50% 45%,#1b0a2e 0%,var(--night) 70%);color:var(--text);font-family:"Marck Script","Segoe Script",cursive,Georgia,serif;overflow:hidden}
+canvas{position:fixed;top:0;left:0;right:0;bottom:0;-webkit-tap-highlight-color:transparent;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+#title{font-size:32px;position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:16px;font-size:clamp(28px,6vw,40px);color:var(--c2);text-shadow:0 0 18px var(--c1),0 0 4px var(--c1);pointer-events:none}
+#hint{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);left:16px;max-width:55vw;font-size:15px;opacity:.7;transition:opacity 1s;pointer-events:none}
+#dock{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:flex;flex-direction:column;align-items:center;padding:0 14px;pointer-events:none}
+#themes{display:flex;margin-bottom:10px;pointer-events:auto}
+#themes button{margin:0 5px;padding:0;-webkit-appearance:none;appearance:none;touch-action:manipulation;font-family:"Apple Color Emoji","Segoe UI Emoji",sans-serif;color:inherit;width:46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);font-size:21px;line-height:1;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+#themes button[aria-pressed="true"]{border-color:var(--c1);box-shadow:0 0 14px var(--c1);transform:scale(1.12)}
+#themes button:focus-visible{outline:2px solid var(--c2);outline-offset:3px}
+#cap{text-align:center;max-width:680px;min-height:5.4em;transition:opacity .3s;text-shadow:0 0 12px rgba(0,0,0,.9)}
+#cap p{margin:.1em 0;line-height:1.2}
+#cap .es{font-size:24px;font-size:clamp(23px,5vw,30px);color:var(--c2)}
+#cap .ru{font-size:18px;font-size:clamp(18px,3.8vw,22px);color:var(--c1)}
+#cap .en{font-size:18px;font-size:clamp(18px,3.8vw,22px);color:var(--c3)}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Galaxia de palabras para Olga en ruso, español e inglés"></canvas>
+<div id="title">Para Olga ♥&#xFE0E;</div>
+<div id="hint">Arrastra para girar, toca una palabra</div>
+<div id="dock">
+  <div id="themes" role="group" aria-label="Color de la galaxia">
+    <button data-t="rosa" aria-label="Rosa" aria-pressed="true">💗</button>
+    <button data-t="violeta" aria-label="Violeta" aria-pressed="false">💜</button>
+    <button data-t="azul" aria-label="Azul" aria-pressed="false">💙</button>
+    <button data-t="oro" aria-label="Dorado" aria-pressed="false">✨</button>
+  </div>
+  <div id="cap" aria-live="polite"><p class="es"></p><p class="ru"></p><p class="en"></p></div>
+</div>
+<script>
+(function(){
+var TH={rosa:["#ff4fa3","#ffc9e4","#cfa8ff"],violeta:["#b58cff","#e6d9ff","#ff9ad5"],azul:["#5ec8ff","#d2efff","#ffb3d9"],oro:["#ffcf6b","#fff1c9","#ff9ec7"]};
+var col=TH.rosa;
+// [ruso, español, inglés]
+var T=[["Ольга","Olga","Olga"],["Думаю о тебе","Pienso en ti","I think of you"],["Скучаю по тебе","Te extraño","I miss you"],["Моя звезда","Mi estrella","My star"],["Моя вселенная","Mi universo","My universe"],["Твоя улыбка","Tu sonrisa","Your smile"],["Моя нежность","Mi ternura","My tenderness"],["Красавица","Hermosa","Beautiful"],["Моя мечта","Mi sueño","My dream"],["Моё сердце","Mi corazón","My heart"],["Моя луна","Mi luna","My moon"],["Мой свет","Mi luz","My light"],["Навсегда","Para siempre","Forever"],["Твоё тепло","Tu calidez","Your warmth"],["Твои глаза","Tus ojos","Your eyes"],["Рядом с тобой","Contigo","With you"],["Моя душа","Mi alma","My soul"],["Моё счастье","Mi felicidad","My happiness"],["Моё небо","Mi cielo","My sky"],["Моя судьба","Mi destino","My destiny"],["Обними меня","Abrázame","Hold me"],["Единственная","Única","The only one"],["Мой покой","Mi calma","My peace"],["Ты особенная","Eres especial","You are special"],["Каждый день","Cada día","Every day"],["Моя радость","Mi alegría","My joy"],["Ты в моих мыслях","Estás en mis pensamientos","You are in my thoughts"],["Звёздочка","Estrellita","Little star"],["Моё вдохновение","Mi inspiración","My inspiration"],["Ольга","Olga","Olga"],["Ольга","Olga","Olga"]];
+var M=[["Ольга, я думаю о тебе чаще, чем ты себе представляешь","Olga, pienso en ti más de lo que imaginas","Olga, I think of you more than you imagine"],["Ты звезда моей вселенной","Eres la estrella de mi universo","You are the star of my universe"],["Твоя улыбка освещает мои дни","Tu sonrisa ilumina mis días","Your smile lights up my days"],["Мне так хочется, чтобы ты была рядом, Ольга","Quisiera tenerte cerca, Olga","I wish you were close, Olga"],["С тобой даже тишина прекрасна","Contigo hasta el silencio es bonito","With you, even silence is beautiful"],["Каждый день я вспоминаю о тебе","Cada día me acuerdo de ti","Every day I remember you"]];
+var RING="OLGA ♥ PIENSO EN TI ♥ Я ДУМАЮ О ТЕБЕ ♥ I THINK OF YOU ♥ ";
+var FONT="'Marck Script','Apple Symbols','Segoe UI Symbol','Segoe Script',cursive,sans-serif";
+var cv=document.getElementById("c"),ctx=cv.getContext("2d");
+var still=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var LITE=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+var W,H,cx,cy,U,stretch,dpr;
+var D=2.6,yaw=.3,pit=.5,vyaw=0,drag=false,lx=0,ly=0,moved=0,sel=null,holdUntil=0,cY,sY,cP,sP;
+var seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646}
+var words=[],stars=[],fh=[];
+// colocar palabras en brazos espirales
+var all=[];T.forEach(function(t){for(var l=0;l<3;l++)all.push({t:t,l:l,txt:t[l],name:t[1]==="Olga"})});
+for(var i=all.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1)),q=all[i];all[i]=all[j];all[j]=q}
+var N=all.length,ARMS=5;
+all.forEach(function(w,i){var arm=i%ARMS,u=(Math.floor(i/ARMS)+.5)/(N/ARMS);w.r=.46+.66*u;w.a=arm*2*Math.PI/ARMS+u*2.6*Math.PI+(rnd()-.5)*.7;w.y=(rnd()-.5)*.55*(1.15-u*.5);words.push(w)});
+for(var s=0;s<(LITE?220:380);s++)stars.push({x:rnd(),y:rnd(),r:rnd()*1.3+.3,tw:rnd()*6.28,p:rnd()*.8+.2});
+for(var h=0;h<(LITE?22:34);h++)fh.push({x:rnd()*2.4-1.2,z:rnd()*2.4-1.2,y:rnd()*2.4-1.2,v:rnd()*.08+.03,ph:rnd()*6.28,sz:rnd()*9+7});
+function rgba(h,a){return "rgba("+parseInt(h.substr(1,2),16)+","+parseInt(h.substr(3,2),16)+","+parseInt(h.substr(5,2),16)+","+a+")"}
+function size(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);cx=W/2;cy=(H-120)*.5+22;U=Math.min(W*.45,(H-150)*.45);stretch=Math.min(1.6,Math.max(1,W/H*.8))}
+function P(x,y,z,o){var x1=x*cY+z*sY,z1=-x*sY+z*cY,y2=y*cP-z1*sP,z2=y*sP+z1*cP,f=D/(D+z2);o.x=cx+x1*f*U;o.y=cy+y2*f*U;o.z=z2;o.f=f;return o}
+function heartPt(t){return {x:16*Math.pow(Math.sin(t),3),y:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))}}
+var HP=[];for(var k=0;k<130;k++){var p=heartPt(k/130*6.2832);HP.push([p.x,p.y,1])}
+for(var k2=0;k2<64;k2++){var p2=heartPt(k2/64*6.2832);HP.push([p2.x*.6,p2.y*.6,.7])}
+var RL=RING.length;
+function moon(t,now){var R=Math.min(W,H)*.07,x=W-R*1.9,y=R*1.9+46+Math.sin(t*.6)*4;
+ var g=ctx.createRadialGradient(x,y,R*.8,x,y,R*3.2);g.addColorStop(0,"rgba(255,225,245,.4)");g.addColorStop(1,"rgba(255,225,245,0)");ctx.fillStyle=g;ctx.fillRect(x-R*3.3,y-R*3.3,R*6.6,R*6.6);
+ var b=ctx.createRadialGradient(x-R*.3,y-R*.3,R*.1,x,y,R);b.addColorStop(0,"#fffafd");b.addColorStop(1,"#d9c6de");ctx.fillStyle=b;ctx.beginPath();ctx.arc(x,y,R,0,6.2832);ctx.fill();
+ ctx.fillStyle="rgba(130,105,150,.22)";[[.3,-.2,.22],[-.35,.25,.28],[.2,.45,.14],[-.2,-.4,.12],[.55,.1,.1]].forEach(function(c){ctx.beginPath();ctx.arc(x+c[0]*R,y+c[1]*R,c[2]*R,0,6.2832);ctx.fill()})}
+var items=[],o={},last=performance.now(),t0=last;
+function frame(now){
+ var dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;var t=still?0:Math.max(0,(now-t0)/1000);
+ if(!drag){yaw+=vyaw*dt*60*.016+(still?0:.1*dt);vyaw*=.94}
+ cY=Math.cos(yaw);sY=Math.sin(yaw);cP=Math.cos(pit);sP=Math.sin(pit);
+ ctx.clearRect(0,0,W,H);
+ stars.forEach(function(s){var sx=(((s.x*W-yaw*s.p*70)%W)+W)%W;ctx.globalAlpha=.3+.5*Math.abs(Math.sin(t*1.2+s.tw));ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(sx,s.y*H,s.r,0,6.2832);ctx.fill()});
+ ctx.globalAlpha=1;moon(t,now);
+ // brillo central
+ P(0,-.02,0,o);var g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,U*.6);g.addColorStop(0,rgba(col[0],.33));g.addColorStop(1,rgba(col[0],0));ctx.fillStyle=g;ctx.fillRect(o.x-U*.6,o.y-U*.6,U*1.2,U*1.2);
+ items.length=0;
+ words.forEach(function(w){var a=w.a+t*.035*(1.5-w.r);P(Math.cos(a)*w.r*stretch,w.y,Math.sin(a)*w.r,o);w.sx=o.x;w.sy=o.y;w.sf=o.f;items.push({k:0,w:w,x:o.x,y:o.y,z:o.z,f:o.f})});
+ var beat=1+.06*Math.pow(Math.max(0,Math.sin(t*3.2)),3),hs=t*.35;
+ HP.forEach(function(p,i){var hx=p[0]*.0125*beat*p[2],hy=p[1]*.0125*beat*p[2]-.04;P(hx*Math.cos(hs),hy,hx*Math.sin(hs),o);items.push({k:1,x:o.x,y:o.y,z:o.z,f:o.f,i:i})});
+ var rs=-t*.25;
+ for(var c=0;c<RL;c++){var ch=RING.charAt(c);if(ch===" ")continue;var th=rs+c/RL*6.2832,r=.4;
+  P(Math.cos(th)*r,.03,Math.sin(th)*r,o);var ox=o.x,oy=o.y,oz=o.z,of=o.f;
+  P(Math.cos(th+.05)*r,.03,Math.sin(th+.05)*r,o);var ang=Math.atan2(o.y-oy,o.x-ox);if(ang>1.5708||ang< -1.5708)ang+=3.1416;
+  items.push({k:2,x:ox,y:oy,z:oz,f:of,ch:ch,ang:ang})}
+ fh.forEach(function(h){h.y-=h.v*dt*(still?0:1);if(h.y< -1.3)h.y=1.2;var sw=Math.sin(t*.8+h.ph)*.04;P(h.x+sw,h.y,h.z,o);items.push({k:3,x:o.x,y:o.y,z:o.z,f:o.f,sz:h.sz})});
+ items.sort(function(a,b){return b.z-a.z});
+ var base=Math.max(13,Math.min(21,W/24)),selT=sel&&sel.t;
+ ctx.textAlign="center";ctx.textBaseline="middle";
+ items.forEach(function(it){
+  var al=Math.max(.25,Math.min(1,.95-.38*it.z));
+  if(it.k===0){var w=it.w,on=selT&&w.t===selT,sc=(w.name?1.35:1)*(on?1.3:1);
+   ctx.globalAlpha=on?1:al;ctx.font=(base*it.f*sc).toFixed(1)+"px "+FONT;ctx.fillStyle=on||w.name?"#fff":col[w.l];ctx.shadowColor=on||w.name?col[0]:col[w.l];ctx.shadowBlur=(LITE?((on||w.name)?14:0):(on?20:10))*it.f;ctx.fillText(w.txt,it.x,it.y);ctx.shadowBlur=0}
+  else if(it.k===1){ctx.globalAlpha=Math.min(1,al+.1);ctx.fillStyle=col[0];ctx.shadowColor=col[0];ctx.shadowBlur=LITE?0:8;ctx.beginPath();ctx.arc(it.x,it.y,(LITE?2.2:1.8)*it.f,0,6.2832);ctx.fill();ctx.shadowBlur=0}
+  else if(it.k===2){ctx.save();ctx.globalAlpha=al;ctx.translate(it.x,it.y);ctx.rotate(it.ang);ctx.font=(base*.95*it.f).toFixed(1)+"px "+FONT;ctx.fillStyle=it.ch==="♥"?col[0]:col[1];ctx.shadowColor=col[0];ctx.shadowBlur=LITE?0:8;ctx.fillText(it.ch==="♥"?"♥\uFE0E":it.ch,0,0);ctx.restore()}
+  else{ctx.globalAlpha=al*.8;ctx.font=(it.sz*it.f).toFixed(1)+"px "+FONT;ctx.fillStyle=col[0];ctx.shadowColor=col[0];ctx.shadowBlur=LITE?0:10;ctx.fillText("♥\uFE0E",it.x,it.y);ctx.shadowBlur=0}
+ });
+ ctx.globalAlpha=1;ctx.shadowBlur=0;
+ if(sel&&now>holdUntil&&holdUntil>0){sel=null;holdUntil=0;nextMsg()}
+ requestAnimationFrame(frame)}
+// leyenda
+var capEl=document.getElementById("cap"),L=capEl.children,ct,mi=0;
+function setCap(t){clearTimeout(ct);capEl.style.opacity=0;ct=setTimeout(function(){L[0].textContent=t[1];L[1].textContent=t[0];L[2].textContent=t[2];capEl.style.opacity=1},still?0:300)}
+function nextMsg(){setCap(M[mi%M.length]);mi++}
+nextMsg();setInterval(function(){if(!sel)nextMsg()},7000);
+function pick(w){if(sel&&sel.t===w.t)return;sel=w;holdUntil=performance.now()+5500;setCap(w.t)}
+function nearest(x,y,r){var b=null,bd=r*r;words.forEach(function(w){var dx=w.sx-x,dy=w.sy-y,d=dx*dx+dy*dy;if(d<bd){bd=d;b=w}});return b}
+// interacción
+var hint=document.getElementById("hint");
+cv.addEventListener("pointerdown",function(e){drag=true;moved=0;lx=e.clientX;ly=e.clientY;vyaw=0;cv.setPointerCapture(e.pointerId);hint.style.opacity=0});
+cv.addEventListener("pointermove",function(e){
+ if(drag){var dx=e.clientX-lx,dy=e.clientY-ly;moved+=Math.abs(dx)+Math.abs(dy);yaw+=dx*.006;pit=Math.max(-.15,Math.min(1.2,pit+dy*.004));vyaw=dx*.6;lx=e.clientX;ly=e.clientY}
+ else if(e.pointerType==="mouse"){var w=nearest(e.clientX,e.clientY,40);if(w)pick(w)}});
+function up(e){if(!drag)return;drag=false;if(moved<8){var w=nearest(e.clientX,e.clientY,56);if(w)pick(w)}}
+cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",function(){drag=false});
+cv.addEventListener("wheel",function(e){e.preventDefault();D=Math.max(1.8,Math.min(3.8,D+e.deltaY*.002))},{passive:false});
+// pellizco en iPhone/iPad y Safari de Mac: acerca la galaxia en vez de la página
+var gD=D;
+["gesturestart","gesturechange","gestureend"].forEach(function(n){document.addEventListener(n,function(e){e.preventDefault();if(n==="gesturestart")gD=D;else if(n==="gesturechange")D=Math.max(1.8,Math.min(3.8,gD/(e.scale||1)))},{passive:false})});
+// colores
+var btns=document.querySelectorAll("#themes button");
+btns.forEach(function(b){b.addEventListener("click",function(){
+ col=TH[b.dataset.t];var s=document.documentElement.style;s.setProperty("--c1",col[0]);s.setProperty("--c2",col[1]);s.setProperty("--c3",col[2]);
+ btns.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")})})});
+addEventListener("resize",size);addEventListener("orientationchange",function(){setTimeout(size,250)});if(window.visualViewport)visualViewport.addEventListener("resize",size);
+size();requestAnimationFrame(frame);if(document.fonts&&document.fonts.load){document.fonts.load("20px 'Marck Script'","Ольга Olga")}
+})();
+</script>
+</body>
+</html>
